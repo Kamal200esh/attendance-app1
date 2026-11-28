@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FaceMark – Webcam Attendance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f4;--panel:#fff;--ink:#12263a;--muted:#5d6f80;--line:#d9e1e7;--brand:#0f8b8d;--brand-d:#0a6b6d;--amber:#e8a33d;--red:#c4453b;--green:#2e9e5b;--side:#12263a}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Plus Jakarta Sans',system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex}
+aside{width:236px;background:var(--side);color:#cfe0ea;padding:26px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.logo{font-weight:800;font-size:22px;color:#fff;padding:0 10px 22px;letter-spacing:-.3px}
+.logo span{color:#4fd1c5}
+aside button{background:none;border:0;color:inherit;font:inherit;font-weight:600;text-align:left;padding:11px 12px;border-radius:8px;cursor:pointer}
+aside button:hover{background:#1c3650}
+aside button.on{background:var(--brand);color:#fff}
+.side-foot{margin-top:auto;font-size:12px;color:#8aa4b6;padding:0 10px;line-height:1.5}
+main{flex:1;padding:30px 36px;max-width:1200px}
+h1{font-size:26px;letter-spacing:-.4px;margin-bottom:4px}
+.sub{color:var(--muted);margin-bottom:22px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.stat b{font-size:28px;display:block;font-weight:800}
+.stat small{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.card h2{font-size:16px;margin-bottom:12px}
+.cam{position:relative;background:#0b1620;border-radius:8px;overflow:hidden;aspect-ratio:4/3}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam video{transform:scaleX(-1)}
+.cam canvas{transform:scaleX(-1)}
+.badge{position:absolute;left:12px;bottom:12px;background:rgba(11,22,32,.82);color:#fff;padding:8px 12px;border-radius:6px;font-size:14px;font-weight:600;z-index:2}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.seg button{border:0;background:#fff;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--ink);color:#fff}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--brand-d)}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.alt:hover{background:#f3f6f8}
+.btn.danger{background:#fff;color:var(--red);border:1px solid var(--line);padding:6px 10px;font-size:13px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,aside button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+.row>div{flex:1;min-width:140px}.row label{margin-top:0}
+.list{display:flex;flex-direction:column;gap:8px;max-height:430px;overflow:auto}
+.item{display:flex;align-items:center;gap:12px;padding:9px 10px;border:1px solid var(--line);border-radius:8px}
+.item img,.ph{width:42px;height:42px;border-radius:50%;object-fit:cover;background:var(--line)}
+.item div{flex:1;font-size:14px}.item small{color:var(--muted);display:block}
+.tag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:#dff3ee;color:#0a6b50}
+.tag.out{background:#fdf0d8;color:#8a5a0a}
+.tbl{overflow:auto;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+th,td{padding:10px 14px;text-align:left;white-space:nowrap}
+th{background:#f3f6f8;font-weight:700;border-bottom:1px solid var(--line)}
+td{border-bottom:1px solid #edf1f4}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:14px}
+.msg{font-size:13px;color:var(--muted);margin-top:10px;min-height:18px}
+#toast{position:fixed;right:24px;bottom:24px;background:var(--ink);color:#fff;padding:13px 18px;border-radius:8px;font-weight:600;font-size:14px;transform:translateY(20px);opacity:0;transition:.25s;pointer-events:none;max-width:340px;z-index:9}
+#toast.show{transform:none;opacity:1}#toast.ok{background:var(--green)}#toast.err{background:var(--red)}
+.view{display:none}.view.on{display:block}
+#boot{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:20;font-weight:600}
+@media(max-width:860px){body{flex-direction:column}aside{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;padding:12px}.logo{padding:6px 10px}.side-foot{display:none}main{padding:20px 16px}.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="boot"><div>Loading face models…</div><small id="bootMsg" style="color:#5d6f80">Needs an internet connection.</small></div>
+
+<aside>
+  <div class="logo">Face<span>Mark</span></div>
+  <button data-v="mark" class="on">Mark attendance</button>
+  <button data-v="reg">Register employees</button>
+  <button data-v="rec">Attendance records</button>
+  <div class="side-foot">Data is stored in a MySQL database on the server.</div>
+</aside>
+
+<main>
+<!-- MARK -->
+<section id="mark" class="view on">
+  <h1>Mark attendance</h1>
+  <p class="sub">Look at the camera. Your face is matched against registered employees.</p>
+  <div class="stats">
+    <div class="stat"><b id="sReg">0</b><small>Registered</small></div>
+    <div class="stat"><b id="sIn">0</b><small>Checked in today</small></div>
+    <div class="stat"><b id="sOut">0</b><small>Checked out today</small></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="seg" role="group" aria-label="Attendance type">
+        <button id="mIn" class="on">Check in</button><button id="mOut">Check out</button>
+      </div>
+      <div class="cam"><video id="vMark" autoplay muted playsinline></video><canvas id="cMark"></canvas><div class="badge" id="status">Starting camera…</div></div>
+    </div>
+    <div class="card"><h2>Today's activity</h2><div class="list" id="today"></div></div>
+  </div>
+</section>
+
+<!-- REGISTER -->
+<section id="reg" class="view">
+  <h1>Register employees</h1>
+  <p class="sub">Capture one clear, front-facing photo for each person.</p>
+  <div class="grid">
+    <div class="card">
+      <div class="cam"><video id="vReg" autoplay muted playsinline></video></div>
+      <div class="row" style="margin-top:12px">
+        <div><label for="eCode">Employee ID</label><input id="eCode" placeholder="EMP-001"></div>
+        <div><label for="eName">Full name</label><input id="eName" placeholder="Priya Sharma"></div>
+        <div><label for="eDept">Department</label><input id="eDept" placeholder="Engineering"></div>
+      </div>
+      <button class="btn" id="btnReg">Capture and register</button>
+      <div class="msg" id="regMsg"></div>
+    </div>
+    <div class="card"><h2>Registered people</h2><div class="list" id="empList"></div></div>
+  </div>
+</section>
+
+<!-- RECORDS -->
+<section id="rec" class="view">
+  <h1>Attendance records</h1>
+  <p class="sub">Filter the records, then download them as an Excel file.</p>
+  <div class="card">
+    <div class="row">
+      <div><label for="fFrom">From</label><input type="date" id="fFrom"></div>
+      <div><label for="fTo">To</label><input type="date" id="fTo"></div>
+      <div><label for="fQ">Search name or ID</label><input id="fQ" placeholder="Type to filter"></div>
+      <button class="btn" id="btnXlsx">Download Excel</button>
+      
+    </div>
+    <div class="tbl"><table><thead><tr><th>Date</th><th>Employee ID</th><th>Name</th><th>Department</th><th>Check in</th><th>Check out</th><th>Hours</th></tr></thead><tbody id="recBody"></tbody></table></div>
+  </div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script>
+const MODELS='https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
+const THRESHOLD=0.5;          // lower = stricter face matching
+let stream, mode='in', employees=[], timer=null, busy=false, cool={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+let tt;function toast(m,t=''){const e=$('toast');e.textContent=m;e.className='show '+t;clearTimeout(tt);tt=setTimeout(()=>e.className='',3200)}
+
+/* ---------- talk to the server (MySQL) ---------- */
+async function api(url,opts={}){
+  const r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(j.message||'Server error'),{status:r.status});
+  return j;
+}
+
+/* ---------- camera ---------- */
+async function startCam(){
+  if(stream)return;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});
+    $('vMark').srcObject=stream;$('vReg').srcObject=stream;
+    $('status').textContent='Looking for a face…';
+  }catch(e){$('status').textContent='Camera blocked. Allow camera access and reload.';toast('Camera access is needed','err')}
+}
+
+/* ---------- employees ---------- */
+async function loadEmployees(){
+  const rows=await api('/api/employees');
+  employees=rows.map(e=>({...e,desc:new Float32Array(JSON.parse(e.descriptor))}));
+  $('empList').innerHTML=employees.length?employees.map(e=>`<div class="item">${e.photo?`<img src="${e.photo}" alt="">`:'<div class="ph"></div>'}<div>${esc(e.name)}<small>${esc(e.emp_code)} · ${esc(e.department||'No department')}</small></div><button class="btn danger" data-del="${e.id}">Remove</button></div>`).join(''):'<div class="empty">No one is registered yet. Capture a face to begin.</div>';
+  $('sReg').textContent=employees.length;
+}
+$('empList').addEventListener('click',async e=>{
+  const id=e.target.dataset.del;if(!id)return;
+  if(!confirm('Remove this person and all their attendance records?'))return;
+  try{await api('/api/employees/'+id,{method:'DELETE'});await loadEmployees();renderToday();renderRecords();toast('Employee removed')}
+  catch(err){toast(err.message,'err')}
+});
+
+$('btnReg').onclick=async()=>{
+  const code=$('eCode').value.trim(),name=$('eName').value.trim(),dept=$('eDept').value.trim(),msg=$('regMsg');
+  if(!code||!name){msg.textContent='Enter an employee ID and a name.';return}
+  if(!stream){msg.textContent='The camera is not running.';return}
+  msg.textContent='Detecting face…';
+  const v=$('vReg');
+  const det=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.5})).withFaceLandmarks().withFaceDescriptor();
+  if(!det){msg.textContent='No face found. Face the camera in good light and try again.';return}
+  const dup=employees.find(e=>faceapi.euclideanDistance(e.desc,det.descriptor)<THRESHOLD);
+  if(dup){msg.textContent=`This face is already registered as ${dup.name}.`;return}
+  const c=document.createElement('canvas');c.width=c.height=96;
+  const b=det.detection.box,s=Math.max(b.width,b.height)*1.4;
+  c.getContext('2d').drawImage(v,b.x+b.width/2-s/2,b.y+b.height/2-s/2,s,s,0,0,96,96);
+  try{
+    await api('/api/employees',{method:'POST',body:JSON.stringify({code,name,dept,descriptor:Array.from(det.descriptor),photo:c.toDataURL('image/jpeg',.8)})});
+  }catch(err){msg.textContent=err.status===409?'That employee ID already exists.':err.message;return}
+  ['eCode','eName','eDept'].forEach(i=>$(i).value='');
+  msg.textContent='';await loadEmployees();toast(`${name} registered`,'ok');
+};
+
+/* ---------- attendance ---------- */
+async function mark(emp){
+  try{
+    const r=await api('/api/attendance',{method:'POST',body:JSON.stringify({empId:emp.id,type:mode})});
+    toast(r.message,r.ok?'ok':'err');
+    if(r.ok){renderToday();renderRecords()}
+  }catch(err){toast(err.message,'err')}
+}
+async function renderToday(){
+  let rows=[];try{rows=await api(`/api/attendance?from=${today()}&to=${today()}`)}catch(e){}
+  $('sIn').textContent=rows.length;$('sOut').textContent=rows.filter(r=>r.check_out).length;
+  $('today').innerHTML=rows.length?rows.map(r=>`<div class="item">${r.photo?`<img src="${r.photo}" alt="">`:'<div class="ph"></div>'}<div>${esc(r.name)}<small>In ${r.check_in}${r.check_out?' · Out '+r.check_out:''}</small></div><span class="tag ${r.check_out?'out':''}">${r.check_out?'Out':'In'}</span></div>`).join(''):'<div class="empty">No attendance marked today.</div>';
+}
+
+/* ---------- live detection loop ---------- */
+function startLoop(){
+  stopLoop();
+  timer=setInterval(async()=>{
+    if(busy||!stream)return;
+    busy=true;
+    try{
+      const v=$('vMark'),c=$('cMark');
+      if(c.width!==v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight}
+      const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+      const det=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.5})).withFaceLandmarks().withFaceDescriptor();
+      if(!det){$('status').textContent='Looking for a face…';return}
+      let best=null,bd=9;
+      for(const e of employees){const d=faceapi.euclideanDistance(e.desc,det.descriptor);if(d<bd){bd=d;best=e}}
+      const ok=best&&bd<THRESHOLD,b=det.detection.box;
+      ctx.strokeStyle=ok?'#2e9e5b':'#e8a33d';ctx.lineWidth=4;ctx.strokeRect(b.x,b.y,b.width,b.height);
+      if(ok){
+        $('status').textContent=`${best.name} (${Math.round((1-bd)*100)}% match)`;
+        if(!cool[best.id]||Date.now()-cool[best.id]>6000){cool[best.id]=Date.now();mark(best)}
+      }else $('status').textContent=employees.length?'Face not recognised':'Register an employee first';
+    }catch(e){console.error(e)}finally{busy=false}
+  },700);
+}
+const stopLoop=()=>{clearInterval(timer);timer=null};
+$('mIn').onclick=()=>setMode('in');$('mOut').onclick=()=>setMode('out');
+function setMode(m){mode=m;$('mIn').classList.toggle('on',m==='in');$('mOut').classList.toggle('on',m==='out');cool={}}
+
+/* ---------- records + Excel ---------- */
+function hrs(a,b){if(!a||!b)return '';const s=x=>{const[h,m,s]=x.split(':').map(Number);return h*3600+m*60+s};return ((s(b)-s(a))/3600).toFixed(2)}
+async function queryRecords(){
+  const p=new URLSearchParams();
+  if($('fFrom').value)p.set('from',$('fFrom').value);
+  if($('fTo').value)p.set('to',$('fTo').value);
+  if($('fQ').value.trim())p.set('q',$('fQ').value.trim());
+  const rows=await api('/api/attendance?'+p);
+  return rows.map(r=>({...r,hours:hrs(r.check_in,r.check_out)}));
+}
+async function renderRecords(){
+  let rows=[];try{rows=await queryRecords()}catch(e){toast(e.message,'err')}
+  $('recBody').innerHTML=rows.length?rows.map(r=>`<tr><td>${r.date}</td><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.dept||'')}</td><td>${r.check_in||''}</td><td>${r.check_out||''}</td><td>${r.hours}</td></tr>`).join(''):'<tr><td colspan="7"><div class="empty">No records match these filters.</div></td></tr>';
+}
+['fFrom','fTo','fQ'].forEach(i=>$(i).addEventListener('input',renderRecords));
+
+$('btnXlsx').onclick=async()=>{
+  const rows=await queryRecords();
+  if(!rows.length){toast('There are no records to download','err');return}
+  const data=rows.map(r=>({'Date':r.date,'Employee ID':r.code,'Name':r.name,'Department':r.dept||'','Check In':r.check_in||'','Check Out':r.check_out||'','Hours Worked':r.hours===''?'':Number(r.hours)}));
+  const ws=XLSX.utils.json_to_sheet(data);
+  ws['!cols']=Object.keys(data[0]).map(k=>({wch:Math.max(k.length,...data.map(r=>String(r[k]).length))+3}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Attendance');
+  XLSX.writeFile(wb,`attendance_${today()}.xlsx`);toast('Excel file downloaded','ok');
+};
+
+/* ---------- navigation ---------- */
+document.querySelectorAll('aside button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('aside button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
+  b.dataset.v==='mark'?startLoop():stopLoop();
+  if(b.dataset.v==='rec')renderRecords();
+});
+
+/* ---------- boot ---------- */
+(async()=>{
+  try{
+    await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(MODELS),faceapi.nets.faceLandmark68Net.loadFromUri(MODELS),faceapi.nets.faceRecognitionNet.loadFromUri(MODELS)]);
+    await loadEmployees();renderToday();renderRecords();
+    $('boot').remove();
+    await startCam();startLoop();
+  }catch(e){
+    console.error(e);$('boot').firstElementChild.textContent='Could not start the app.';
+    $('bootMsg').textContent='Make sure the Node server is running and you have internet for the face models.';
+  }
+})();
+</script>
+</body>
+</html>
